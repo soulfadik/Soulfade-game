@@ -1,12 +1,10 @@
-# Soulfade-game
-Испытай удачу
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Soulfade | Угадай число</title>
-    <!-- Подключаем Telegram WebApp SDK -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         * {
@@ -17,7 +15,6 @@
         }
 
         body {
-            /* Фон будет автоматически подстраиваться под тему Telegram (светлая/тёмная) */
             background-color: var(--tg-theme-bg-color);
             color: var(--tg-theme-text-color);
             font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -39,7 +36,6 @@
             box-shadow: 0 8px 20px rgba(0,0,0,0.1);
         }
 
-        /* --- Анимация логотипа --- */
         @keyframes soulfadeGlow {
             0% { filter: drop-shadow(0 0 5px #ff00cc) drop-shadow(0 0 10px #ff00cc); opacity: 0.8; transform: scale(1);}
             50% { filter: drop-shadow(0 0 20px #ff00cc) drop-shadow(0 0 30px #ff00cc); opacity: 1; transform: scale(1.05);}
@@ -69,7 +65,6 @@
             margin-bottom: 30px;
         }
 
-        /* --- Игровой блок --- */
         .game-area {
             background-color: var(--tg-theme-bg-color);
             border-radius: 20px;
@@ -134,11 +129,6 @@
             color: var(--tg-theme-hint-color);
             margin-top: 15px;
         }
-
-        /* Стили для платной разблокировки */
-        .paywall {
-            margin-top: 24px;
-        }
     </style>
 </head>
 <body>
@@ -154,36 +144,25 @@
             <button id="resetBtn" class="secondary">НОВАЯ ИГРА</button>
         </div>
 
-        <!-- Платная разблокировка подсказки -->
-        <div class="paywall">
-            <button id="buyHintBtn">💎 КУПИТЬ ПОДСКАЗКУ (1 попытка) — 5 ⭐</button>
-            <div class="prize-info">
-                🎁 За каждую победу ты получаешь промокод на скидку 15% для Soulfade!
-            </div>
+        <div class="prize-info">
+            🎁 За победу ты получаешь промокод на скидку 15% от Soulfade!
         </div>
     </div>
 
     <script>
-        // Получаем объект WebApp для взаимодействия с Telegram
         let tg = window.Telegram.WebApp;
-        // Уведомляем Telegram, что приложение готово
         tg.ready();
-        // Растягиваем приложение на весь экран
         tg.expand();
-        // Меняем цвета на основе темы Telegram
         document.body.style.backgroundColor = tg.themeParams.bg_color;
 
-        // --- Игровая логика ---
         let secretNumber = Math.floor(Math.random() * 10) + 1;
         let attempts = 0;
         let gameActive = true;
-        let hintPurchased = false;
 
         const guessInput = document.getElementById('guessInput');
         const messageArea = document.getElementById('messageArea');
         const checkBtn = document.getElementById('checkBtn');
         const resetBtn = document.getElementById('resetBtn');
-        const buyHintBtn = document.getElementById('buyHintBtn');
 
         function showMessage(text, isError = false) {
             messageArea.innerHTML = text;
@@ -195,7 +174,6 @@
             gameActive = false;
             const promoCode = `SOULFADE15${Math.floor(Math.random() * 1000)}`;
             showMessage(`🎉 ПОБЕДА! Твой промокод: ${promoCode}\nСкидка 15% на все услуги Soulfade! 🎉`);
-            // Отправляем промокод обратно боту (можно сохранять в базу данных бота)
             tg.sendData(JSON.stringify({ event: 'win', promoCode: promoCode }));
             checkBtn.disabled = true;
         }
@@ -235,48 +213,8 @@
             guessInput.value = '';
         }
 
-        async function buyHint() {
-            if (!gameActive) {
-                showMessage('Игра не активна. Начни новую игру!');
-                return;
-            }
-            if (hintPurchased) {
-                showMessage('Ты уже купил подсказку в этой игре!');
-                return;
-            }
-            // Создаём инвойс на оплату 5 Telegram Stars
-            const invoiceLink = await createStarsInvoice(5);
-            if (!invoiceLink) return;
-            // Отправляем инвойс через WebApp API
-            tg.openInvoice(invoiceLink, (status) => {
-                if (status === 'paid') {
-                    // Деньги получены, можно дать подсказку
-                    hintPurchased = true;
-                    if (secretNumber % 2 === 0) {
-                        showMessage(`💡 Подсказка: Загаданное число чётное!`);
-                    } else {
-                        showMessage(`💡 Подсказка: Загаданное число нечётное!`);
-                    }
-                } else {
-                    showMessage('Оплата не прошла. Попробуй ещё раз.');
-                }
-            });
-        }
-
-        async function createStarsInvoice(amount) {
-            // ВРЕМЕННЫЙ ЗАГЛУШКА: реально здесь ты должен вызвать backend твоего бота
-            // в ответ на invoiceLink от Telegram Payments через предварительно созданный инвойс
-            // через метод createInvoiceLink твоего бота с payload.
-            // Инвойс: title, description, payload, currency ("XTR"), prices = [{ label: "Подсказка", amount: amount }]
-            // Это должен делать backend-сервер твоего бота.
-            // return invoiceLink от Telegram.
-            console.log(`Запрос invoice для ${amount} XTR...`);
-            return 'https://t.me/bot/soulfadegame?start=invoice_12345'; // Пример заглушки, реально invoice link приходит с бекенда после создания
-        }
-
         checkBtn.addEventListener('click', checkGuess);
         resetBtn.addEventListener('click', resetGame);
-        buyHintBtn.addEventListener('click', buyHint);
     </script>
 </body>
 </html>
